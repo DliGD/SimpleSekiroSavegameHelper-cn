@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -39,7 +39,7 @@ namespace SimpleSekiroSavegameHelper
             var mutex = new Mutex(true, "simpleSekiroSavegameHelper", out bool isNewInstance);
             if (!isNewInstance)
             {
-                MessageBox.Show("Another instance is already running!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("程序已经在运行，不能重复启动！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 Environment.Exit(0);
             }
             GC.KeepAlive(mutex);
@@ -48,7 +48,7 @@ namespace SimpleSekiroSavegameHelper
 
             _filePath = GetLatestSaveGame();
             if (_filePath == null)
-                MessageBox.Show("Could not find default save file!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("未能找到默认存档文件！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
             if (!OpenDefaultSaveFile(_filePath))
                 Environment.Exit(0);
 
@@ -150,7 +150,8 @@ namespace SimpleSekiroSavegameHelper
             if (!Directory.Exists(defaultPath))
                 return null;
 
-            string[] filePaths = Directory.GetFiles(defaultPath, "S0000.sl2", SearchOption.AllDirectories);
+            string[] filePaths = Directory.GetFiles(defaultPath, "S0000.sl2", SearchOption.AllDirectories)
+                .Concat(Directory.GetFiles(defaultPath, "S0000.co2", SearchOption.AllDirectories)).ToArray();
             string latestSavegamePath = null;
             DateTime latestSavegameDate = new DateTime(1900, 1, 1);
             foreach (var filePath in filePaths)
@@ -192,7 +193,7 @@ namespace SimpleSekiroSavegameHelper
             string newPath = path;
             if (string.IsNullOrEmpty(newPath))
             {
-                newPath = OpenFile("Select new S0000.sl2", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sekiro"), new[] { "S0000.sl2" }, new[] { "Sekiro Save Game File" }, true);
+                newPath = OpenFile("选择只狼存档文件（S0000.sl2 / S0000.co2）", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sekiro"), new[] { ".co2", ".sl2" }, new[] { "CooP 联机存档文件（CO2）", "只狼存档文件（SL2）" });
                 if (string.IsNullOrEmpty(newPath)) return false;
             }
 
@@ -242,7 +243,7 @@ namespace SimpleSekiroSavegameHelper
             Process[] procList = Process.GetProcessesByName(GameData.PROCESS_NAME);
             if (procList.Length < 1)
             {
-                MessageBox.Show("Game not running!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("游戏尚未运行！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 return false;
             }
             int gameIndex = -1;
@@ -255,14 +256,14 @@ namespace SimpleSekiroSavegameHelper
             }
             if (gameIndex < 0)
             {
-                MessageBox.Show("Game not running!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("游戏尚未运行！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 return false;
             }
             _gameProc = procList[gameIndex];
             _gameAccessHwnd = OpenProcess(PROCESS_ALL_ACCESS, false, (uint)procList[gameIndex].Id);
             if (_gameAccessHwnd == IntPtr.Zero || _gameProc.MainModule.BaseAddress == IntPtr.Zero)
             {
-                MessageBox.Show("No access to game!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("无法访问游戏进程！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 if (_gameAccessHwnd != IntPtr.Zero)
                 {
                     CloseHandle(_gameAccessHwnd);
@@ -273,8 +274,7 @@ namespace SimpleSekiroSavegameHelper
             string gameFileVersion = FileVersionInfo.GetVersionInfo(procList[0].MainModule.FileName).FileVersion;
             if (gameFileVersion != GameData.PROCESS_EXE_VERSION && Array.IndexOf(GameData.PROCESS_EXE_VERSION_SUPPORTED, gameFileVersion) < 0 && !_settingsService.ApplicationSettings.gameVersionNotify)
             {
-                MessageBox.Show(string.Format("Unknown game version '{0}'.\nSome functions might not work properly or even crash the game. " +
-                                              "Check for updates on this utility regularly following the link at the bottom.", gameFileVersion), "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(string.Format("检测到未知的游戏版本“{0}”。\n部分功能可能无法正常工作，甚至导致游戏崩溃。\n请定期通过窗口底部的链接检查此工具是否有更新。", gameFileVersion), "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Warning);
                 ClearConfiguration();
                 _settingsService.ApplicationSettings.gameVersionNotify = true;
                 return false;
@@ -302,7 +302,7 @@ namespace SimpleSekiroSavegameHelper
             Debug.WriteLine("checksum check check found at: 0x" + _offset_checksumcheck.ToString("X"));
             if (!IsValidAddress(_offset_checksumcheck))
             {
-                MessageBox.Show("Could not find checksum check in memory!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("未能在游戏内存中找到校验和检查位置！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 _offset_checksumcheck = 0x0;
                 return false;
             }
@@ -311,7 +311,7 @@ namespace SimpleSekiroSavegameHelper
             Debug.WriteLine("save file check found at: 0x" + _offset_savefilecheck.ToString("X"));
             if (!IsValidAddress(_offset_savefilecheck))
             {
-                MessageBox.Show("Could not find save file check in memory!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("未能在游戏内存中找到存档文件检查位置！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 _offset_savefilecheck = 0x0;
                 return false;
             }
@@ -320,7 +320,7 @@ namespace SimpleSekiroSavegameHelper
             Debug.WriteLine("save slot check found at: 0x" + _offset_saveslotcheck.ToString("X"));
             if (!IsValidAddress(_offset_saveslotcheck))
             {
-                MessageBox.Show("Could not find save slot check in memory!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+                MessageBox.Show("未能在游戏内存中找到存档槽检查位置！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Exclamation);
                 _offset_saveslotcheck = 0x0;
                 return false;
             }
@@ -360,33 +360,31 @@ namespace SimpleSekiroSavegameHelper
         /// </summary>
         private void ImportSaveGameFile()
         {
-            string srcPath = OpenFile("Select savegame to import from (source)", Path.GetDirectoryName(Assembly.GetEntryAssembly().Location), new[] { ".sl2", ".bak" }, new[] { "Sekiro Save Game File", "Sekiro Save Game File Backup" });
+            string srcPath = OpenFile("选择要导入的存档（来源）", Path.GetDirectoryName(Assembly.GetEntryAssembly().Location), new[] { ".co2", ".sl2", ".bak" }, new[] { "CooP 联机存档文件（CO2）", "只狼存档文件（SL2）", "存档备份文件（BAK）" });
             if (string.IsNullOrEmpty(srcPath))
                 return;
 
-            string destPath = OpenFile("Select savegame to import to (destination)", Directory.GetParent(_filePath).FullName, new[] { ".sl2", ".bak" }, new[] { "Sekiro Save Game File", "Sekiro Save Game File Backup" });
+            string destPath = OpenFile("选择要导入到的存档（目标）", Directory.GetParent(_filePath).FullName, new[] { ".co2", ".sl2", ".bak" }, new[] { "CooP 联机存档文件（CO2）", "只狼存档文件（SL2）", "存档备份文件（BAK）" });
             if (string.IsNullOrEmpty(destPath))
             {
-                MessageBoxResult result = MessageBox.Show(string.Format("You did not select a destination to copy the save game slots to.\n\n'{0}' will be modified to match your game but it will retain the foreign settings.\n\n" +
-                                                                        "If you load it, your game settings will be overwritten with the settings from foreign source file.\n\nContinue anyways?", srcPath), "Simple Sekiro Savegame Helper", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                MessageBoxResult result = MessageBox.Show(string.Format("你没有选择用于接收存档槽的目标文件。\n\n来源文件“{0}”将被修改为适配当前游戏账号，但会保留原存档中的其他设置。\n\n如果加载该存档，你当前的游戏设置将被来源文件中的设置覆盖。\n\n仍要继续吗？", srcPath), "只狼存档管理工具", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (result != MessageBoxResult.Yes)
                     return;
                 destPath = "";
             }
             if (srcPath.Equals(destPath, StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("Source file can not be destination file!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("来源文件和目标文件不能是同一个文件！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
-            MessageBoxResult result2 = MessageBox.Show(string.Format("Importing save slots from source:\n'{0}'\n to destination:\n'{1}'\n\n" +
-                                                                    "This will overwrite all save slots in destination.", srcPath, destPath), "Simple Sekiro Savegame Helper", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+            MessageBoxResult result2 = MessageBox.Show(string.Format("即将从以下来源文件导入存档槽：\n“{0}”\n导入到目标文件：\n“{1}”\n\n目标文件中的所有存档槽都将被覆盖。", srcPath, destPath), "只狼存档管理工具", MessageBoxButton.OKCancel, MessageBoxImage.Information);
             if (result2 != MessageBoxResult.OK)
                 return;
 
             if (PrepareSaveFiles(srcPath, destPath))
             {
-                MessageBox.Show("Import finished!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("存档导入完成！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
@@ -404,30 +402,30 @@ namespace SimpleSekiroSavegameHelper
                 string latestSave = GetLatestSaveGame();
                 if (latestSave == null)
                 {
-                    MessageBox.Show("Could not determine Steam Id, try selecting a destination file.", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("无法确定 Steam ID，请尝试手动选择目标存档文件。", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                     return false;
                 }
                 string sSteamId = Directory.GetParent(latestSave).Name;
                 if (!UInt64.TryParse(sSteamId, out ulong uSteamId))
                 {
-                    MessageBox.Show("Could not determine Steam Id, try selecting a destination file.", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("无法确定 Steam ID，请尝试手动选择目标存档文件。", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                     return false;
                 }
                 steamId = BitConverter.GetBytes(uSteamId);
                 if (!ModifySaveFile(srcPath, steamId))
-                    MessageBox.Show("An error occured while trying to import the save file.", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("导入存档时发生错误。", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             else
             {
                 byte[] dstSave = File.ReadAllBytes(dstPath);
                 if (dstSave.Length < GameData.SEKIRO_SAVE_FORMAT_MINIMAL_LENGTH || !ArrayEquals(in dstSave, in GameData.SEKIRO_SAVE_FORMAT_FILETYPE, GameData.SEKIRO_SAVE_FORMAT_FILETYPE.Length, GameData.SekiroSaveFormatOffsets.fileType, 0))
                 {
-                    MessageBox.Show("Destination file invalid!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("目标存档文件无效！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                     return false;
                 }
                 steamId = CreateArrayFromArraySelection(in dstSave, GameData.SekiroSaveFormatOffsets.settingsSteamId, 8);  // read Steam Id from settings block
                 if (!ModifySaveFile(srcPath, steamId, dstPath))
-                    MessageBox.Show("An error occured while trying to import the save file.", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("导入存档时发生错误。", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                 dstSave = null;
             }
 
@@ -446,7 +444,7 @@ namespace SimpleSekiroSavegameHelper
             byte[] saveData = File.ReadAllBytes(filePath);
             if (saveData.Length < GameData.SEKIRO_SAVE_FORMAT_MINIMAL_LENGTH || !ArrayEquals(in saveData, in GameData.SEKIRO_SAVE_FORMAT_FILETYPE, GameData.SEKIRO_SAVE_FORMAT_FILETYPE.Length, GameData.SekiroSaveFormatOffsets.fileType, 0))
             {
-                MessageBox.Show("Source file invalid!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("来源存档文件无效！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
             byte[] emptyUInt64 = new byte[8] { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
@@ -460,7 +458,7 @@ namespace SimpleSekiroSavegameHelper
                     byte[] newChecksum = CalculateMd5Checksum(in saveData, slotChecksumOffset + 16, GameData.SEKIRO_SAVE_FORMAT_SLOT_CHECKSUM_LENGTH);  // calculate new hash from save slot
                     if (newChecksum == null)
                     {
-                        MessageBox.Show("Error while calculating hashes!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show("计算存档校验值时发生错误！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                         return false;
                     }
                     CopyArrayToArray(ref newChecksum, ref saveData, 16, 0, slotChecksumOffset); // overwrite old hash with new one
@@ -482,7 +480,7 @@ namespace SimpleSekiroSavegameHelper
             byte[] newSettingsChecksum = CalculateMd5Checksum(in saveData, GameData.SekiroSaveFormatOffsets.settingsChecksum + 16, GameData.SEKIRO_SAVE_FORMAT_SETTINGS_CHECKSUM_LENGTH);  // calculate new hash from settings block
             if (newSettingsChecksum == null)
             {
-                MessageBox.Show("Error while calculating hashes!", "Simple Sekiro Savegame Helper", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("计算存档校验值时发生错误！", "只狼存档管理工具", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
             CopyArrayToArray(ref newSettingsChecksum, ref saveData, 16, 0, GameData.SekiroSaveFormatOffsets.settingsChecksum);  // overwrite old hash with new one
@@ -521,7 +519,7 @@ namespace SimpleSekiroSavegameHelper
             File.Copy(_filePath, backupPath, true);
             if (File.Exists(backupPath))
             {
-                this.tbSaveStatus.Text = now.ToString("HH:mm:ss") + " BACKUP SAVED";
+                this.tbSaveStatus.Text = now.ToString("HH:mm:ss") + " 已创建备份";
                 this.cbBackups.Items.Add(new KeyValuePair<string, string>(backupPath, now.ToString("MM/dd HH:mm:ss") + (this.tbBackupName.Text != "" ? " (" + this.tbBackupName.Text + ")" : "")));
                 _settingsService.ApplicationSettings.names.Add(backupPath, this.tbBackupName.Text);
                 this.tbBackupName.Text = "";
@@ -562,7 +560,7 @@ namespace SimpleSekiroSavegameHelper
                 File.Delete(_filePath);
             File.Copy(backup.Key, _filePath, true);
             if (File.Exists(_filePath))
-                this.tbSaveStatus.Text = DateTime.Now.ToString("HH:mm:ss") + " REVERTED TO BACKUP: " + backup.Value;
+                this.tbSaveStatus.Text = DateTime.Now.ToString("HH:mm:ss") + " 已恢复备份：" + backup.Value;
         }
 
         /// <summary>
@@ -579,7 +577,7 @@ namespace SimpleSekiroSavegameHelper
             this.cbBackups.Items.RemoveAt(this.cbBackups.SelectedIndex);
             if (_settingsService.ApplicationSettings.names.ContainsKey(backup.Key))
                 _settingsService.ApplicationSettings.names.Remove(backup.Key);
-            this.tbSaveStatus.Text = DateTime.Now.ToString("HH:mm:ss") + " BACKUP DELETED";
+            this.tbSaveStatus.Text = DateTime.Now.ToString("HH:mm:ss") + " 已删除备份";
         }
 
         /// <summary>
@@ -615,7 +613,7 @@ namespace SimpleSekiroSavegameHelper
                 InitialDirectory = defaultDir,
                 //DefaultExt = defaultExt,
                 Filter = fullFilter,
-                FilterIndex = 0,
+                FilterIndex = 1,
             };
             bool? result = dlg.ShowDialog();
             if (result != true)
@@ -746,7 +744,7 @@ namespace SimpleSekiroSavegameHelper
                     !RegisterHotKey(hwnd, 9002, MOD_CONTROL, VK_N) ||
                     !RegisterHotKey(hwnd, 9003, MOD_CONTROL, VK_R) ||
                     !RegisterHotKey(hwnd, 9004, MOD_CONTROL, VK_D))
-                    MessageBox.Show("A hotkey is already in use, it may not work.", "Simple Sekiro Savegame Helper");
+                    MessageBox.Show("该快捷键已被其他程序占用，可能无法正常使用。", "只狼存档管理工具");
             }
             else
             {
