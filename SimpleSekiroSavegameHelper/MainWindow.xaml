@@ -5,21 +5,21 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SimpleSekiroSavegameHelper"
         mc:Ignorable="d"
-        Title="Simple Sekiro Savegame Helper v2.0.0" Height="Auto" Width="Auto" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize" Loaded="Window_Loaded" Closing="Window_Closing">
+        Title="只狼存档管理工具 v2.0.0" Height="Auto" Width="Auto" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize" Loaded="Window_Loaded" Closing="Window_Closing">
 
     <Grid Background="#FFF9F9F9">
         <StackPanel Margin="10,10,10,5" Width="400" Height="Auto">
             <TextBox x:Name="tbFile" Margin="0,0,0,0" Width="400" Height="25" FontSize="14 px" VerticalContentAlignment="Center" TextWrapping="NoWrap" IsReadOnly="True" PreviewMouseDown="TbFile_PreviewMouseDown" />
-            <CheckBox x:Name="cbPatchGame" Margin="0,3,0,0" Height="25" FontSize="14 px" VerticalContentAlignment="Center" Content="Patch game to load unimported foreign/modified save files" ToolTip="The game will accept any save file, even corrupted ones. WARNING: all settings except graphical ones are stored in save file." IsChecked="False" Checked="CbPatchGame_Changed" Unchecked="CbPatchGame_Changed" />
-            <CheckBox x:Name="cbHotkeys" Margin="0,3,0,0" Height="25" FontSize="14 px" VerticalContentAlignment="Center" Content="Enable hotkey shortcuts" ToolTip="Will enable all hotkeys if ticked." IsChecked="False" Checked="CbHotkeysChanged" Unchecked="CbHotkeysChanged" />
-            <Button x:Name="bImport" Margin="0,3,0,0" Width="400" Height="35" FontSize="14 px" Content="Import foreign savegame" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BImport_Click" />
+            <CheckBox x:Name="cbPatchGame" Margin="0,3,0,0" Height="25" FontSize="14 px" VerticalContentAlignment="Center" Content="修改游戏：允许加载未导入的外来/修改存档" ToolTip="游戏将接受任何存档文件，包括损坏的文件。警告：除画面设置外，所有游戏设置都保存在存档中。" IsChecked="False" Checked="CbPatchGame_Changed" Unchecked="CbPatchGame_Changed" />
+            <CheckBox x:Name="cbHotkeys" Margin="0,3,0,0" Height="25" FontSize="14 px" VerticalContentAlignment="Center" Content="启用快捷键" ToolTip="勾选后启用所有快捷键。" IsChecked="False" Checked="CbHotkeysChanged" Unchecked="CbHotkeysChanged" />
+            <Button x:Name="bImport" Margin="0,3,0,0" Width="400" Height="35" FontSize="14 px" Content="导入其他玩家的存档" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BImport_Click" />
             <TextBox x:Name="tbBackupName" Margin="0,5,0,0" Width="400" Height="25" FontSize="14 px" VerticalContentAlignment="Center" TextWrapping="NoWrap" PreviewTextInput="AlphaNumeric_PreviewTextInput" DataObject.Pasting="AlphaNumeric_PastingHandler" TabIndex="2">
                 <TextBox.Style>
                     <Style TargetType="TextBox" xmlns:sys="clr-namespace:System;assembly=mscorlib">
                         <Style.Resources>
                             <VisualBrush x:Key="CueBannerBrush" AlignmentX="Left" AlignmentY="Center" Stretch="None">
                                 <VisualBrush.Visual>
-                                    <Label Padding="5,0,0,0" FontSize="14 px" Content="Backup name..." Foreground="Gray" />
+                                    <Label Padding="5,0,0,0" FontSize="14 px" Content="备份名称……" Foreground="Gray" />
                                 </VisualBrush.Visual>
                             </VisualBrush>
                         </Style.Resources>
@@ -37,15 +37,15 @@
                     </Style>
                 </TextBox.Style>
             </TextBox>
-            <Button x:Name="bBackup" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="Backup savegame (CTRL + B)" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BBackup_Click" />
-            <Button x:Name="bName" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="Set new name for selected backup (CTRL + N)" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BName_Click" />
-            <Button x:Name="bRevert" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="Revert to selected backup (CTRL + R)" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BRevert_Click" />
-            <Button x:Name="bDelete" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="Delete selected savegame (CTRL + D)" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BDelete_Click" />
+            <Button x:Name="bBackup" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="备份当前存档（CTRL + B）" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BBackup_Click" />
+            <Button x:Name="bName" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="重命名选中的备份（CTRL + N）" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BName_Click" />
+            <Button x:Name="bRevert" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="恢复选中的备份（CTRL + R）" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BRevert_Click" />
+            <Button x:Name="bDelete" Margin="0,5,0,0" Width="400" Height="35" FontSize="14 px" Content="删除选中的备份（CTRL + D）" BorderThickness="1" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" Focusable="False" Click="BDelete_Click" />
             <ComboBox x:Name="cbBackups" Margin="0,5,0,0" Width="400" Height="25" FontSize="14 px" SelectedValuePath="Key" DisplayMemberPath="Value" TabIndex="1"/>
             <TextBox x:Name="tbSaveStatus" Margin="0,5,0,0" Width="400" Height="25" FontSize="14 px" FontWeight="Bold" TextAlignment="Center" TextWrapping="NoWrap" IsEnabled="False" />
             <Label HorizontalAlignment="Right" FontSize="12 px" TabIndex="22">
                 <Hyperlink NavigateUri="https://github.com/uberhalit/SimpleSekiroSavegameHelper" RequestNavigate="Hyperlink_RequestNavigate">
-                    v2.0.0 - by uberhalit
+                    v2.0.0 - 作者：uberhalit
                 </Hyperlink>
             </Label>
         </StackPanel>
